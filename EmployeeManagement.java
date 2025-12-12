@@ -1,3 +1,4 @@
+import java.io.*;
 import java.util.*;
 
 class Employee {
@@ -24,19 +25,29 @@ class Employee {
 
     @Override
     public String toString() {
-        return "ID: " + id +
-               ", Name: " + name +
-               ", Department: " + department +
-               ", Salary: " + salary;
+        return id + "," + name + "," + department + "," + salary;
+    }
+
+    public static Employee fromString(String line) {
+        String[] p = line.split(",");
+        return new Employee(
+            Integer.parseInt(p[0]),  // id
+            p[1],                    // name
+            p[2],                    // department
+            Double.parseDouble(p[3]) // salary
+        );
     }
 }
 
 public class EmployeeManagement {
+    private static final String FILE_NAME = "employees.txt";
     private static Scanner sc = new Scanner(System.in);
     private static Map<Integer, Employee> employees = new HashMap<>();
 
     public static void main(String[] args) {
+        loadFromFile();
         int choice;
+
         do {
             System.out.println("\n===== EMPLOYEE MANAGEMENT SYSTEM =====");
             System.out.println("1. Add Employee");
@@ -44,7 +55,7 @@ public class EmployeeManagement {
             System.out.println("3. Search Employee");
             System.out.println("4. Update Employee");
             System.out.println("5. Delete Employee");
-            System.out.println("6. Exit");
+            System.out.println("6. Save & Exit");
             System.out.print("Enter choice: ");
             choice = sc.nextInt();
             sc.nextLine();
@@ -55,10 +66,38 @@ public class EmployeeManagement {
                 case 3: searchEmployee(); break;
                 case 4: updateEmployee(); break;
                 case 5: deleteEmployee(); break;
-                case 6: System.out.println("Exiting..."); break;
+                case 6: saveToFile(); System.out.println("Saved. Exiting..."); break;
                 default: System.out.println("Invalid choice!");
             }
+
         } while (choice != 6);
+    }
+
+    // Save employees to file
+    private static void saveToFile() {
+        try (PrintWriter pw = new PrintWriter(new FileWriter(FILE_NAME))) {
+            for (Employee e : employees.values()) {
+                pw.println(e.toString());
+            }
+        } catch (Exception e) {
+            System.out.println("Error saving file: " + e.getMessage());
+        }
+    }
+
+    // Load employees from file
+    private static void loadFromFile() {
+        File file = new File(FILE_NAME);
+        if (!file.exists()) return;
+
+        try (BufferedReader br = new BufferedReader(new FileReader(FILE_NAME))) {
+            String line;
+            while ((line = br.readLine()) != null) {
+                Employee e = Employee.fromString(line);
+                employees.put(e.getId(), e);
+            }
+        } catch (Exception e) {
+            System.out.println("Error loading file: " + e.getMessage());
+        }
     }
 
     // Add employee
@@ -84,29 +123,26 @@ public class EmployeeManagement {
         System.out.println("Employee added successfully!");
     }
 
-    // List employees
     private static void listEmployees() {
         if (employees.isEmpty()) {
             System.out.println("No employees found.");
             return;
         }
-        System.out.println("\n--- Employee List ---");
         for (Employee e : employees.values()) {
-            System.out.println(e);
+            System.out.println(e.getId() + " | " + e.getName() + " | " + e.getDepartment() + " | " + e.getSalary());
         }
     }
 
-    // Search
     private static void searchEmployee() {
         System.out.print("Enter Employee ID: ");
         int id = sc.nextInt();
 
         Employee e = employees.get(id);
         if (e == null) System.out.println("Employee not found.");
-        else System.out.println(e);
+        else
+            System.out.println(e.getId() + " | " + e.getName() + " | " + e.getDepartment() + " | " + e.getSalary());
     }
 
-    // Update
     private static void updateEmployee() {
         System.out.print("Enter Employee ID to update: ");
         int id = sc.nextInt(); sc.nextLine();
@@ -127,7 +163,6 @@ public class EmployeeManagement {
         System.out.println("Employee updated successfully!");
     }
 
-    // Delete
     private static void deleteEmployee() {
         System.out.print("Enter Employee ID to delete: ");
         int id = sc.nextInt();
